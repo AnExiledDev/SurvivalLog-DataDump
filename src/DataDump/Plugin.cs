@@ -13,8 +13,8 @@ namespace DataDump;
 [BepInDependency(OptionalLive.ToolkitGuid, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class Plugin : BasePlugin
 {
-    private const string Guid = "com.dev.survivallog.datadump";
-    private const string Version = "0.3.14";
+    internal const string Guid ="com.dev.survivallog.datadump";
+    private const string Version = "0.3.15";
 
     /// <summary>How long quitting waits for the files still being written.</summary>
     private static readonly TimeSpan QuitWait = TimeSpan.FromSeconds(3);

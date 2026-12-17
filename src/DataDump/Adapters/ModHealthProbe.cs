@@ -73,6 +73,13 @@ internal sealed class ModHealthProbe
             .Select(info => new PluginEntry(info.Metadata.GUID, info.Metadata.Name, VersionOf(info.Metadata), Path.GetFileName(info.Location ?? ""), info.Instance is not null))
             .ToList();
 
+    /// <summary>Every loaded plugin but the one with this GUID, as "Name version", for the dump manifest.</summary>
+    public static List<string> OthersThan(string guid) =>
+        IL2CPPChainloader.Instance.Plugins.Values
+            .Where(info => info.Metadata.GUID != guid)
+            .Select(info => (info.Metadata.Name + " " + VersionOf(info.Metadata)).Trim())
+            .ToList();
+
     /// <summary>Read by name: the version's type lives in a library this plugin does not otherwise need.</summary>
     private static string VersionOf(BepInPlugin metadata) =>
         metadata.GetType().GetProperty("Version", BindingFlags.Public | BindingFlags.Instance)?.GetValue(metadata)?.ToString() ?? "";

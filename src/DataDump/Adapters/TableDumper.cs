@@ -55,12 +55,14 @@ internal sealed class TableDumper
 
     private sealed class Run
     {
-        public Run(string trigger, DateTimeOffset startedAt, string? language, string? gameVersion, Queue<DumpJob> jobs, List<DumpOutcome> tables)
+        public Run(string trigger, DateTimeOffset startedAt, string? language, string? gameVersion, IReadOnlyList<string> otherPlugins, int? gameMods, Queue<DumpJob> jobs, List<DumpOutcome> tables)
         {
             Trigger = trigger;
             StartedAt = startedAt;
             Language = language;
             GameVersion = gameVersion;
+            OtherPlugins = otherPlugins;
+            GameMods = gameMods;
             Jobs = jobs;
             Tables = tables;
         }
@@ -72,6 +74,10 @@ internal sealed class TableDumper
         public string? Language { get; }
 
         public string? GameVersion { get; }
+
+        public IReadOnlyList<string> OtherPlugins { get; }
+
+        public int? GameMods { get; }
 
         public Queue<DumpJob> Jobs { get; }
 
@@ -135,7 +141,7 @@ internal sealed class TableDumper
         jobs.Enqueue(new EnumJob(_log));
         jobs.Enqueue(new CodeTablesJob());
 
-        _run = new Run(trigger, DateTimeOffset.Now, LanguageOf(configs), GameVersion(), jobs, tables);
+        _run = new Run(trigger, DateTimeOffset.Now, LanguageOf(configs), GameVersion(), OtherPlugins(), GameModCount(), jobs, tables);
         _log($"dump ({trigger}) started: {tableCount} tables to {_folder}");
 
         return true;
@@ -318,7 +324,8 @@ internal sealed class TableDumper
     /// <summary>On the worker, after every file of the run.</summary>
     private void WriteManifest(Run run)
     {
-        var input = new ManifestInput(_plugin, run.GameVersion, run.Trigger, run.StartedAt, DateTimeOffset.Now, run.Language, run.Tables, run.Files);
+        var input = new ManifestInput(_plugin, run.GameVersion, run.Trigger, run.StartedAt, DateTimeOffset.Now, run.Language, run.Tables, run.Files,
+            run.OtherPlugins, run.GameMods);
         Manifest.Document manifest;
 
         try
@@ -346,7 +353,8 @@ internal sealed class TableDumper
         }
 
         _log($"dump ({run.Trigger}) done in {manifest.Seconds} s: {manifest.TableCount} tables, {manifest.RowCount} rows, " +
-             $"{manifest.Failed.Count} failed, {manifest.Skipped.Count} skipped (see {ManifestFile})");
+             $"{manifest.Failed.Count} failed, {manifest.Skipped.Count} skipped (see {ManifestFile})" +
+             (manifest.Modded ? $"; modded: {manifest.OtherPlugins.Count} other plugins, {manifest.GameMods} game mods" : ""));
     }
 
     /// <summary>Every failure of the run as "name: reason", for the log when there is no manifest to hold them.</summary>
@@ -359,6 +367,34 @@ internal sealed class TableDumper
         try
         {
             return Application.version;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The other BepInEx plugins loaded now, so a dump taken with them is marked modded.</summary>
+    private IReadOnlyList<string> OtherPlugins()
+    {
+        try
+        {
+            return ModHealthProbe.OthersThan(Plugin.Guid);
+        }
+        catch (Exception ex)
+        {
+            _log("dump: could not read the loaded plugins, the manifest will not list them: " + ex.Message);
+
+            return Array.Empty<string>();
+        }
+    }
+
+    /// <summary>On the main thread. The game's official mods that loaded; null when the game's mod list can't be read.</summary>
+    private static int? GameModCount()
+    {
+        try
+        {
+            return ModRuntime.LoadedCount;
         }
         catch (Exception)
         {

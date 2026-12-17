@@ -8,7 +8,37 @@ public class ManifestTests
     private static readonly DateTimeOffset Started = new(2026, 10, 13, 1, 26, 0, TimeSpan.FromHours(8));
 
     private static ManifestInput Input(IReadOnlyList<DumpOutcome> tables, IReadOnlyList<DumpOutcome> files) =>
-        new("Data Dump 0.1.0", "1.0.5", "load", Started, Started.AddMilliseconds(2500), "zh", tables, files);
+        new("Data Dump 0.1.0", "1.0.5", "load", Started, Started.AddMilliseconds(2500), "zh", tables, files, Array.Empty<string>(), 0);
+
+    private static ManifestInput Loaded(IReadOnlyList<string> otherPlugins, int? gameMods) =>
+        Input(Array.Empty<DumpOutcome>(), Array.Empty<DumpOutcome>()) with { OtherPlugins = otherPlugins, GameMods = gameMods };
+
+    // A dump taken with other mods loaded can hold their changed values. It has to say so, or it gets used as a clean one.
+    [Fact]
+    public void A_dump_with_other_plugins_loaded_is_marked_modded_and_names_them()
+    {
+        var document = Manifest.Build(Loaded(new[] { "Storage Hub 0.17.13", "Cheat Menu 0.4.9" }, 0));
+
+        Assert.True(document.Modded);
+        Assert.Equal(new[] { "Cheat Menu 0.4.9", "Storage Hub 0.17.13" }, document.OtherPlugins);
+    }
+
+    // The game's official mods can change table values too.
+    [Fact]
+    public void A_dump_with_game_mods_loaded_is_marked_modded()
+    {
+        var document = Manifest.Build(Loaded(Array.Empty<string>(), 2));
+
+        Assert.True(document.Modded);
+        Assert.Equal(2, document.GameMods);
+    }
+
+    [Fact]
+    public void A_dump_with_nothing_else_loaded_is_not_marked_modded()
+    {
+        Assert.False(Manifest.Build(Loaded(Array.Empty<string>(), 0)).Modded);
+        Assert.False(Manifest.Build(Loaded(Array.Empty<string>(), null)).Modded);
+    }
 
     [Fact]
     public void Rows_are_counted_over_dumped_tables_only()
@@ -47,6 +77,9 @@ public class ManifestTests
             "  \"plugin\": \"Data Dump 0.1.0\",",
             "  \"gameVersion\": \"1.0.5\",",
             "  \"trigger\": \"load\",",
+            "  \"modded\": false,",
+            "  \"otherPlugins\": [],",
+            "  \"gameMods\": 0,",
             "  \"startedAt\": \"2026-10-13T01:26:00+08:00\",",
             "  \"finishedAt\": \"2026-10-13T01:26:02+08:00\",",
             "  \"seconds\": 2.5,",

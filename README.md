@@ -4,7 +4,7 @@
 
 The game's code can be read in a disassembler, but the data it loads cannot: item stack limits, action durations, payout intervals, interest rates, the Chinese and English text, and the default key bindings. This plugin writes all of it out once per launch.
 
-Built for Survival Log 1.1.19611 with BepInEx 6 (IL2CPP) `6.0.0-be.788`. It works with [Exiled's Toolkit](https://github.com/AnExiledDev/SurvivalLog-ExiledToolkit) 0.4.0 or newer, which is optional. With it, settings changed on the Mod Manager's Mods screen take effect without restarting the game. Without it, they take effect at the next game start. Install it like any other mod: put `DataDump.dll` in `BepInEx/plugins`.
+Built for Survival Log 1.2.24330 with BepInEx 6 (IL2CPP) `6.0.0-be.788`. It works with [Exiled's Toolkit](https://github.com/AnExiledDev/SurvivalLog-ExiledToolkit) 0.4.0 or newer, which is optional. With it, settings changed on the Mod Manager's Mods screen take effect without restarting the game. Without it, they take effect at the next game start. Install it like any other mod: put `DataDump.dll` in `BepInEx/plugins`.
 
 ## What it writes
 
@@ -15,7 +15,7 @@ Everything goes to `BepInEx/data-dump/` in the game folder.
 | `<Table>.jsonl` | One file per config table in `ConfigManager` (`_Config_Action_Dict` becomes `Config_Action.jsonl`). One row per line, as a JSON object of every public field and property, with the row's id first. Enums are written as their names, lists as arrays, and other config objects as their id, or a short type name when they have none. Nesting stops at a fixed depth. |
 | `lang-zh.json`, `lang-en.json` | The game's text: key to text, sorted by key. |
 | `input.json` | Each hotkey action with its default key and the key it is bound to now. |
-| `manifest.json` | The game version, when the dump ran and why, the current language, each table's row count, and every table or file that was skipped or failed, with the reason. |
+| `manifest.json` | The game version, when the dump ran and why, whether it was modded, the current language, each table's row count, and every table or file that was skipped or failed, with the reason. A dump is marked `"modded": true` when other BepInEx plugins (listed in `otherPlugins`) or any of the game's official mods (counted in `gameMods`) were loaded, since those can change the tables. |
 | `mod-health.json`, `mod-health.txt` | See [Mod health](#mod-health). |
 | `enums.json` | Every enum in the game's code, value to name. Config fields hold plain numbers; this names them. |
 | `code-tables.json` | Every table the game keeps in its code instead of a config table (a static list, array, set or dictionary, such as `GameCore.HotUpdate.Battle.Logic.StrangerTradeActiveManager.RobotModuleShelfPins`), keyed by class and field, one per line. A table that could not be read holds an `!error` string. |
